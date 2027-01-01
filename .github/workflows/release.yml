@@ -11,9 +11,9 @@ jobs:
     timeout-minutes: 45
     defaults: { run: { shell: bash } } # stops at the first failure, also in front of a pipe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run typecheck
@@ -30,7 +30,7 @@ jobs:
       # Shows the end of the output on the page of the run, so the reason can be read without signing in.
       - if: failure()
         run: test ! -f steps.log || echo "::error title=Why it failed::$(tail -n 60 steps.log | cut -c1-300 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           if-no-files-found: error
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: files, merge-multiple: true }
       - env: { TAG: "${{ github.ref_name }}", GH_TOKEN: "${{ github.token }}" }
         run: |
