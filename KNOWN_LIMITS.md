@@ -3,7 +3,7 @@
 In plain language, what this version can't do or hasn't been proven to do.
 
 ## Not tested yet
-- **Mac.** It is written for Mac and has a build recipe, but it has never run on one. Treat it as untested.
+- **Mac.** On GitHub's Apple-chip Mac the app starts, and it updates and reopens itself. Nobody has run a show on a Mac yet, and the Intel version has never been started. Try yours before an event. The first time, macOS asks you to allow the app, because it has no paid Apple certificate.
 - **A real second screen.** Everything was tested in a window and with a simulated second screen, because this computer had only one. Unplugging and reconnecting a real cable needs a test, including whether anything flashes on the laptop.
 - **Canva while signed in.** See below.
 - **HEIC photos from a real iPhone.** The converter is included, but there was no sample to test with.

@@ -1,5 +1,8 @@
 # Test results
 
+## First published version, 1.0.0, 1 January 2027
+On GitHub's computers: 47 unit tests, the finished app starting, and a full update on Windows and on an Apple-chip Mac (found, fetched, **Restart to update**, opened again). The full app test run was not repeated for this version.
+
 ## Version 1.0, build of 1 January 2027, evening
 New: the 4:3 stretch and websites opened ahead of time. A circle in a photo, video, HTML page, website and logo was measured on the picture sent out: 1.33 times too wide with the stretch on, and round without it. A website that needs 4 seconds to answer showed in 0.3 seconds. The rehearsal window is now 16:9 and stretched as well, and open pages follow when the picture moves to a screen of another shape: 38 of 39 shape checks passed. The one that failed (the window returning to 16:9 after being resized by hand) was then fixed and checked only on an empty window, not in the app. The full test run was done before this last change. Not tried with the real screen and its box.
 
