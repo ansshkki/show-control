@@ -7,7 +7,8 @@ files:
   - package.json
   # Everything the app needs is bundled into dist, so no packages are shipped.
   - "!node_modules/**"
-extraFiles:
+# Kept with the resources: on a Mac, plain files anywhere else inside the app stop it from being signed.
+extraResources:
   - { from: docs/FIRST_RUN.txt, to: "Read me first.txt" }
   - { from: node_modules/ffmpeg-static/LICENSE, to: licenses/ffmpeg-GPL-3.0.txt }
 asar: true
