@@ -1,0 +1,37 @@
+Modify the attached HTML slide deck so my show app can control it.
+Keep the design, content, language, animations and existing controls
+unchanged. It must still work normally in a browser.
+
+Add a global object, window.ShowDeck, with:
+- version: 1
+- ready: false until setup is finished, then true
+- slides: an array with one { title, notes } per slide, in order.
+  Use existing speaker notes. If there are none, use "".
+- getCurrent(): the current slide number, starting from 0
+- goTo(n): jump directly to slide n and display it correctly
+- next() and prev(): same as the deck's own controls, including
+  step-by-step reveals
+- getState(): everything needed to resume, as JSON-safe data: slide,
+  reveal step, scores, answers, timers, media position
+- setState(state): restore exactly that state, even in a freshly
+  opened copy of the file
+- pause() and resume(): optional. Stop and continue any timers, games
+  and sound, so the audience misses nothing while the screen is hidden
+
+goTo, next, prev and setState may return a Promise. If they do, it must
+resolve when the slide is fully displayed.
+
+Rules:
+- After any slide, step or state change, by any method, run:
+  window.dispatchEvent(new CustomEvent("showdeck:change"))
+- When setup is finished, set window.ShowDeck.ready = true and run:
+  window.dispatchEvent(new CustomEvent("showdeck:ready"))
+- If the URL contains showdeck=preview, mute all sound and don't
+  autoplay, start timers, save data or contact a server.
+- Never show speaker notes on the slides.
+- If the page has no slides, treat each main section as one.
+- Embed online fonts, scripts and images if you can. List any you can't.
+- Don't remove or shorten any content.
+
+Return the complete HTML file, not a partial one. Then list anything
+that can't be fully restored.

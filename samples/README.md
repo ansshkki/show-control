@@ -1,0 +1,1 @@
+Small files made for the automatic tests. `decks/quiz.html` is a complete example of a deck the app can fully control: reveal steps, a score and a timer. `broken.html` fails on purpose, `hang.html` can be made to freeze, and `plain.html` knows nothing about the app.

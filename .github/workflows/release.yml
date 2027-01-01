@@ -1,0 +1,57 @@
+# Builds Show Control for Windows and Mac and publishes both together. Started by "npm run release", which pushes a version tag.
+name: Release
+on: { push: { tags: ["v*"] } }
+run-name: Version ${{ github.ref_name }}
+permissions: { contents: read }
+concurrency: release
+jobs:
+  build:
+    strategy: { matrix: { include: [{ os: windows-latest, name: windows }, { os: macos-latest, name: mac }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - if: matrix.name == 'windows'
+        run: npm run dist:win
+      - if: matrix.name == 'mac'
+        run: npm run dist:mac
+      - run: node scripts/start-check.mjs
+      - if: matrix.name == 'mac'
+        run: node scripts/mac-update-check.mjs
+      - if: matrix.name == 'windows'
+        run: node scripts/win-update-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            release/Show-Control-*
+            release/latest*.yml
+  # Only when both are ready, so nobody is ever offered half a release.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - env: { TAG: "${{ github.ref_name }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls -la files
+          test -f files/latest.yml && test -f files/latest-mac.yml
+          cat > notes.md <<'END'
+          | Computer | File |
+          |---|---|
+          | Windows | the one ending in **Windows.exe** |
+          | Mac with an Apple chip (M1 or newer) | the one ending in **Mac-arm64.dmg** |
+          | Mac with an Intel chip | the one ending in **Mac-x64.dmg** |
+
+          If you already have the app, it fetches this by itself. Press **Restart to update**.
+          END
+          gh release create "$TAG" files/* --repo "$GITHUB_REPOSITORY" --title "Show Control ${TAG#v}" --notes-file notes.md

@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Family quiz</title><style>
+html,body{margin:0;height:100%;background:#17324d;color:#f4e9d2;font-family:system-ui;overflow:hidden}
+section{position:absolute;inset:0;display:none;padding:8vw;box-sizing:border-box;font-size:4vw}section.on{display:block}h1{font-size:8vw;margin:0 0 3vw}
+.r{visibility:hidden}.r.on{visibility:visible}button{font-size:3vw;padding:1vw 3vw;margin-right:1vw}#t{position:absolute;right:4vw;top:3vw;font-size:3vw}</style></head><body>
+<section data-t="Family quiz" data-n="Split the room down the middle."><h1>Family quiz</h1><p>Two teams</p></section>
+<section data-t="Who cooks?" data-n="الإجابة: عمر. Wait for both teams."><h1>Who cooks?</h1><p class="r">Hint: not Layla</p><p class="r">Answer: Omar</p></section>
+<section data-t="Score" data-n="Press a team when it wins."><h1>Score</h1><button id="a">Bride <b>0</b></button><button id="b">Groom <b>0</b></button></section>
+<section data-t="Final" data-n="Hand over the prize."><h1>Thank you شكراً</h1></section><div id="t">0</div><script>
+const P=location.search.includes('showdeck=preview'),S=[...document.querySelectorAll('section')];let cur=0,step=0,score=[0,0],secs=0,on=true;
+const ch=()=>dispatchEvent(new CustomEvent('showdeck:change'));
+const draw=()=>{S.forEach((s,i)=>s.classList.toggle('on',i===cur));S[cur].querySelectorAll('.r').forEach((r,i)=>r.classList.toggle('on',i<step));['a','b'].forEach((k,i)=>document.querySelector('#'+k+' b').textContent=score[i]);t.textContent=secs};
+const steps=()=>S[cur].querySelectorAll('.r').length;
+const next=()=>{if(step<steps())step++;else if(cur<S.length-1){cur++;step=0}draw();ch()},prev=()=>{if(step>0)step--;else if(cur>0){cur--;step=steps()}draw();ch()};
+document.querySelector('#a').onclick=()=>{score[0]++;draw();ch()};document.querySelector('#b').onclick=()=>{score[1]++;draw();ch()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')prev()});
+if(!P)setInterval(()=>{if(on){secs++;draw()}},1000);
+addEventListener('hang',()=>{for(;;);});window.ShowDeck={version:1,ready:false,slides:S.map(s=>({title:s.dataset.t,notes:s.dataset.n})),getCurrent:()=>cur,goTo(n){cur=n;step=0;draw();ch()},next,prev,getState:()=>({cur,step,score:[...score],secs}),setState(s){({cur,step,secs}=s);score=[...s.score];draw();ch()},pause(){on=false},resume(){on=true}};
+draw();ShowDeck.ready=true;dispatchEvent(new CustomEvent('showdeck:ready'));
+</script></body></html>

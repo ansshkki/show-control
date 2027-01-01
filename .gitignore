@@ -1,0 +1,17 @@
+node_modules/
+dist/
+release/
+samples/media/
+.e2e/
+*.log
+release-*/
+build/ffmpeg/
+__pycache__/
+*.p12
+*.p8
+.env*
+# Large demo files. They also carry the name of whoever made them.
+samples/*.showpack
+samples/music/
+samples/demo/files/
+samples/demo/files43/

@@ -1,0 +1,60 @@
+// Every word the app shows. Add another language by copying this file.
+export const en = {
+  app: 'Show Control',
+  tag: { ok: 'Offline ready', net: 'Online only', old: 'Copy may be old', bad: 'Problem' },
+  kind: { video: 'Video', photos: 'Photos', pdf: 'PDF', images: 'Images', ppt: 'PowerPoint', html: 'HTML', canva: 'Canva', web: 'Website' },
+  hint: {
+    endOfShow: 'This is the end of the last file.', startOfShow: 'This is the start of the first file.',
+    noSuchSlide: 'There is no slide with that number.', noJump: 'There is no jump to undo.', noMusic: 'Add music first.', noLogo: 'Choose a logo in Settings first.'
+  } as Record<string, string>,
+  copy: 'copy',
+  newShow: 'New show',
+  jobs: { add: (n: string) => `Adding ${n}`, convert: (n: string) => `Converting ${n}`, level: (n: string) => `Matching the loudness of ${n}`, test: (n: string) => `Testing ${n}`, export: 'Saving the show file', import: 'Opening the show file' },
+  err: {
+    space: 'There is not enough free disk space. Free some space and try again.',
+    noHtml: 'That folder has no HTML page in it.',
+    names: (f: string) => `This file name can't be used on both Windows and Mac: ${f}. Rename it and add the folder again.`,
+    unreadable: (f: string) => `${f} can't be opened. It may be damaged. Try exporting it again.`,
+    kind: (f: string) => `${f} is not a type of file this app can play.`,
+    noOffice: (f: string) => `${f} needs PowerPoint or LibreOffice on this computer to open. Or save it as PDF and add that.`,
+    generic: (f: string) => `${f} did not finish. Try again.`,
+    address: 'That is not a web address. It should look like https://example.com',
+    notPack: 'That file is not a show file.', newer: 'This show file was made by a newer version of the app.',
+    damaged: (f: string) => `The show file is damaged${f ? `: ${f}` : ''}. Nothing was changed. Copy the file again.`,
+    unsafe: 'The show file contains unsafe file paths, so it was not opened. Nothing was changed.',
+    missing: (f: string) => `Files are missing: ${f}.`,
+    itemFailed: (t: string) => `${t} could not be shown. The big screen kept the last picture.`,
+    itemOffline: (t: string) => `${t} could not be reached. Press O to use its offline copy.`,
+    crashTwice: (t: string) => `${t} crashed twice, so the big screen is black. Choose another item.`,
+    crashed: (t: string) => `${t} crashed and was restored.`,
+    canvaFirst: 'Open Canva and start presenting there first. Then send it live.',
+    memory: (t: string) => `Many pages are open. ${t} was left open because it can't be restored exactly.`,
+    saveFailed: 'The show could not be saved to disk. Check the free space on this computer.',
+    locked: 'Fix or accept the listed problems before starting.',
+    onScreen: (t: string) => `${t} is on the big screen. Show something else before removing it.`,
+    editLocked: 'Editing is locked during the show. Unlock it first.',
+    recovered: 'The newest save was damaged, so the one before it was opened.'
+  },
+  ok: { logoLater: 'This video needs converting first. It becomes the logo after the show.', exported: 'Show file saved and checked.', imported: 'Show file opened. Every file was checked.', diagnostics: 'Diagnostics saved.', removedLive: (t: string) => `${t} was removed. You can undo this after the show.`, musicAdded: (n: number) => (n === 1 ? 'Added to Music.' : `${n} tracks added to Music.`), deckPassed: 'The new file passed and is now in use.', deckFailed: 'The new file has problems. The original is still in use.', pptMoving: (f: string, n: number) => `${f} was added. ${n} slide${n > 1 ? 's have' : ' has'} animations or media, which show as a finished still.` },
+  check: {
+    file: (t: string) => `${t} has a missing or damaged file`, fileFix: (f: string) => `${f} is missing or changed on disk. Add it again.`,
+    convert: (t: string) => `${t} may not play`, convertFix: 'This video format can fail. Converting keeps your original.',
+    unreadable: (t: string) => `${t} can't be opened`, unreadableFix: 'The file looks damaged. Replace it.',
+    decode: (t: string) => `${t} has a damaged part`, decodeFix: (p: string) => `It could not be played at the ${p}. Export the video again.`,
+    at: { start: 'start', middle: 'middle', end: 'end' },
+    deck: (t: string) => `${t} no longer passes its test`, deckFix: 'Open its presenter setup to see why.', deckLoad: (t: string) => `${t} does not open`,
+    online: (t: string) => `${t} needs internet`, onlineFallback: 'It has an offline copy ready if the connection drops.', onlineNone: 'It has no offline copy. If the connection drops, it stops.',
+    link: (t: string) => `${t} does not respond`, linkFix: 'Check the address and your internet connection.',
+    old: (t: string) => `${t} may be out of date`, oldFix: 'You marked the design as changed. This does not stop the show.',
+    empty: 'The show has no items', emptyFix: 'Add at least one item.',
+    display: 'The big screen is connected', displayNone: 'No big screen is connected', displayFix: 'Connect it, or rehearse in a window.',
+    sound: 'A test sound was played', soundFix: 'If you did not hear it, check the sound output on this computer.',
+    disk: 'Enough free disk space', diskLow: 'Disk space is low', diskFix: 'Free at least 1 GB before the show.',
+    power: 'Power is connected', battery: 'The computer is on battery', batteryFix: 'Plug in the charger.',
+    dnd: 'Turn on Do Not Disturb', dndFix: 'The app can\'t do this for you. It stops messages from making sounds.',
+    files: 'Every file is present and opens', local: 'The show is stored on this computer',
+    loud: (t: string) => `${t} is still being prepared`, loudFix: 'Its loudness is being matched. Check again in a moment.'
+  },
+  quit: { title: 'A show is running', text: 'Quitting makes the big screen go away.', stay: 'Keep the show running', quit: 'End the show and quit' }
+};
+export type Text = typeof en;

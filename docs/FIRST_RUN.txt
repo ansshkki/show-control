@@ -1,0 +1,23 @@
+SHOW CONTROL: FIRST START
+
+Do this once on every computer, before the day of the party.
+
+WINDOWS
+1. Double-click the file ending in "Windows.exe". It installs the app and opens it.
+2. If you see "Windows protected your PC", click "More info", then "Run anyway".
+   This appears because the app has no paid certificate.
+3. If there is no "Run anyway" button, the computer is managed by a company or school that blocks
+   unsigned apps. Use another computer.
+
+MAC
+1. Open the .dmg file and drag "Show Control" to Applications. Open it from there, or it can't update itself.
+2. Double-click it. macOS says it can't check the app. Click "Done".
+3. Open System Settings, then Privacy & Security. Scroll down and click "Open Anyway" next to Show Control.
+4. Enter your password if asked, then click "Open". This is needed only the first time.
+
+UPDATES
+The app fetches new versions by itself, never during a show. When you see "Restart to update", press it.
+
+USB DRIVES
+For a drive used on both systems, format it as exFAT. Carry shows as .showpack files. When you open
+one, the app copies the show to the computer first and plays it from there.

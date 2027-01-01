@@ -1,0 +1,37 @@
+appId: app.showcontrol.desktop
+productName: Show Control
+copyright: ""
+directories: { output: release, buildResources: build }
+files:
+  - dist/**
+  - package.json
+  # Everything the app needs is bundled into dist, so no packages are shipped.
+  - "!node_modules/**"
+extraFiles:
+  - { from: docs/FIRST_RUN.txt, to: "Read me first.txt" }
+  - { from: node_modules/ffmpeg-static/LICENSE, to: licenses/ffmpeg-GPL-3.0.txt }
+asar: true
+npmRebuild: false
+electronLanguages: [en-US, ar]
+# Builds are never uploaded from here. This only tells the app where to look for newer versions.
+publish: { provider: github, owner: ansshkki, repo: show-control }
+win:
+  target: [{ target: nsis, arch: x64 }]
+  icon: build/icon.png
+  extraResources: [{ from: node_modules/ffmpeg-static/ffmpeg.exe, to: ffmpeg.exe }]
+  requestedExecutionLevel: asInvoker
+# One double-click installs for this person only, without an administrator password. Shows are kept when it is removed.
+nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false, artifactName: "Show-Control-${version}-Windows.${ext}" }
+mac:
+  # People open the dmg. The zip is what the app itself downloads to update.
+  target: [{ target: dmg, arch: [arm64, x64] }, { target: zip, arch: [arm64, x64] }]
+  artifactName: "Show-Control-${version}-Mac-${arch}.${ext}"
+  icon: build/icon.png
+  category: public.app-category.video
+  # scripts/ffmpeg-mac.mjs puts the right one for each kind of Mac here.
+  extraResources: [{ from: "build/ffmpeg/${arch}/ffmpeg", to: ffmpeg }]
+  # Apple Silicon refuses to run code with no signature at all, so this uses a free local ("ad hoc") one.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+electronVersion: 45.8.2

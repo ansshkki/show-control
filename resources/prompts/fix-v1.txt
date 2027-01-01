@@ -1,0 +1,16 @@
+The HTML file you converted for my show app failed its automatic test.
+Please correct the attached file.
+
+What failed:
+{{FAILURES}}
+
+Page errors:
+{{ERRORS}}
+
+Online files it still needs:
+{{EXTERNAL}}
+
+Fix every point above without changing the design, content or language.
+These are the full rules the file must follow:
+
+{{RULES}}

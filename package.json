@@ -1,0 +1,45 @@
+{
+  "name": "show-control",
+  "productName": "Show Control",
+  "version": "1.0.0",
+  "description": "Runs live shows on one big screen from a laptop.",
+  "author": "Show Control",
+  "private": true,
+  "type": "module",
+  "main": "dist/main/index.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "node scripts/build.mjs && node e2e/run.mjs",
+    "dist:win": "node scripts/win.mjs",
+    "dist:mac": "node scripts/mac.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "dependencies": {
+    "ffmpeg-static": "5.3.0",
+    "heic-convert": "2.1.0",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "5.3.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-updater": "6.8.11",
+    "esbuild": "0.28.2",
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
