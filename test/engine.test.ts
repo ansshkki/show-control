@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blocks, tagOf } from '../src/shared/content';
 import { mix, newEngine, newShow, reduce, type Action } from '../src/shared/engine';
-import { DEFAULT_KEYS, readKey, toAction } from '../src/shared/keys';
+import { BROWSE, DEFAULT_KEYS, readKey, toAction } from '../src/shared/keys';
 import type { Engine, Item, Project } from '../src/shared/types';
 
 const base = (id: string, x: object) => ({ id, title: id, notes: '', transition: 'cut', volume: 100, end: 'hold', duck: true, ...x }) as unknown as Item;
@@ -109,6 +109,7 @@ describe('keys', () => {
     const t = { typing: true, captured: false };
     expect(readKey(k('KeyB'), DEFAULT_KEYS, t)).toBeNull(); expect(readKey(k('KeyB', { ctrl: true, shift: true }), DEFAULT_KEYS, t)).toEqual({ cmd: 'panic' });
   });
+  it('leaves the show its own keys while all slides are open', () => { for (const c of ['ArrowDown', 'Enter', 'Escape', 'Digit4', 'Numpad4']) expect(BROWSE.test(c)).toBe(true); for (const c of ['Space', 'PageDown', 'PageUp', 'KeyB', 'KeyL', 'KeyG', 'Backspace', 'KeyN']) expect(BROWSE.test(c)).toBe(false); });
   it('escape never does anything', () => expect(readKey(k('Escape'), DEFAULT_KEYS, live)).toBe('swallow'));
   it('maps to actions', () => expect(toAction('digit', '3')).toEqual({ t: 'digit', d: '3' }));
 });

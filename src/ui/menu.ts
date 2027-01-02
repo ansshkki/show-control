@@ -9,14 +9,29 @@ export interface Entry { label: string; run?: () => unknown; off?: boolean; on?:
 export type Menu = (Entry | null | false | undefined)[];
 interface Plain { id: string; label: string; enabled: boolean; checked?: boolean; key?: string; sub?: Plain[] | undefined }
 
-/** Opens the system's own menu at the pointer, so it lies above everything, live decks included. */
-export async function openMenu(e: MouseEvent | null, menu: Menu) {
-  e?.preventDefault(); e?.stopPropagation();
+export interface Point { x: number; y: number }
+let draw: ((m: Menu, at: Point) => void) | null = null;
+export const onMenu = (fn: (m: Menu, at: Point) => void) => { draw = fn; return () => { if (draw === fn) draw = null; }; };
+
+/** Opens a menu at the pointer. */
+export async function openMenu(e: MouseEvent | Point, menu: Menu) {
+  const at = 'clientX' in e ? { x: e.clientX, y: e.clientY } : e;
+  if ('clientX' in e) { e.preventDefault(); e.stopPropagation(); }
+  if (!window.bridge.testing) return draw?.(menu, at);
+  // The automatic tests read the entries and answer for the person.
   const jobs = new Map<string, () => unknown>();
   const plain = (m: Menu, at: string): (Plain | null)[] => m.filter((x): x is Entry | null => x !== false && x !== undefined).map((x, n) => { if (!x) return null; const id = `${at}${n}`; if (x.run) jobs.set(id, x.run); return { id, label: x.label, enabled: !x.off, checked: x.on, key: x.key, sub: x.sub && (plain(x.sub, `${id}.`) as Plain[]) }; });
   const id = await run('menu', { items: plain(menu, '') });
   if (typeof id === 'string') await jobs.get(id)?.();
 }
+
+/** The look of an entry follows from what it does, so the same action looks the same in every menu. */
+const DRESS: [RegExp, string, ('danger' | 'show')?][] = [
+  [/^Show on the big screen|^Bring back|^Show the logo/, 'play', 'show'], [/^(Remove|Delete)/, 'trash', 'danger'], [/^Hide the big|^Black$/, 'dark'], [/^Logo$|logo…$/, 'badge'], [/^Preview$/, 'eye'], [/^Rehearse/, 'screen'], [/^Rename/, 'pen'], [/^(Duplicate|Copy|Export)/, 'copy'], [/^Add /, 'plus'],
+  [/^(Play|Play now)$/, 'play'], [/^Pause$/, 'pause'], [/^Next$|^Move right/, 'next'], [/^Previous$|^Move left/, 'prev'], [/^(Next file|Play next|Play after)/, 'skip'], [/^(Back to|Undo)/, 'undo'], [/^(Move up|Move to the top|Move to the start)/, 'up'], [/^(Move down|Move to the bottom|Move to the end)/, 'down'],
+  [/^(Reload|Test again|Look for|Convert|Change by|Replace)/, 'again'], [/^Interact/, 'hand'], [/^(Set up|When it|Transition|Picture$|This file)/, 'gear'], [/^How music/, 'note'], [/^Open/, 'open']
+];
+export const dressOf = (e: Entry): { icon?: string; tone?: string } => { const d = DRESS.find(([r]) => r.test(e.label)); return d && e.on === undefined ? { icon: d[1], tone: d[2] } : {}; };
 
 const set = (id: string, key: string, value: unknown) => () => run('setItem', { id, key, value });
 const pick = <T,>(now: T, all: [T, string][], go: (v: T) => () => unknown): Menu => all.map(([v, label]) => ({ label, on: v === now, run: go(v) }));

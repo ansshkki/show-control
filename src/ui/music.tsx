@@ -32,7 +32,7 @@ export function Music({ s }: { s: Snapshot }) {
     <button aria-expanded={open} aria-haspopup="dialog" data-testid="music" title="Choose music" onContextMenu={(x) => { if (track) menu(x, m.index); }} onClick={() => setOpen(!open)} style={{ width: 230, justifyContent: 'flex-start', background: open ? 'var(--raise)' : undefined }}>
       {m.playing && !silent ? <span className="bars"><i /><i /><i /></span> : <Icon n="note" />}
       <span className="cut grow" dir="auto" style={{ textAlign: 'left' }}>{track ? trackName(track.name) : 'Music'}</span>
-      <span className="m s">{!track ? '' : silent ? 'silent' : s.ducked ? 'lowered' : m.playing ? <Left /> : 'paused'}</span><Icon n="up" />
+      <span className="m s">{!track ? '' : silent ? 'silent' : s.ducked ? 'lowered' : m.playing ? <Left /> : 'paused'}</span><Icon n="fold" />
     </button>
     {open && <div className="pop" role="dialog" aria-label="Music" style={{ bottom: 38, left: 0, width: 340, maxHeight: 'min(440px, 70vh)' }}>
       <div className="head"><span className="grow">Music</span><button className="quiet" onClick={() => run('chooseFiles')}><Icon n="plus" />Add music</button></div>

@@ -1,7 +1,7 @@
 {
   "name": "show-control",
   "productName": "Show Control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Runs live shows on one big screen from a laptop.",
   "author": "Show Control",
   "private": true,

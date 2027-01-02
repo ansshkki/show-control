@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('bridge', {
     ipcRenderer.on(ch, h);
     return () => ipcRenderer.off(ch, h);
   },
+  testing: !!process.env.SC_TEST,
   pathOf: (f: File) => webUtils.getPathForFile(f)
 });

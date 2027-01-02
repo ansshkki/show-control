@@ -1,12 +1,12 @@
 import { createWriteStream, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, clipboard, dialog, Menu, net, powerMonitor, powerSaveBlocker, screen, session as sessions, shell, type WebContents } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, net, powerMonitor, powerSaveBlocker, screen, session as sessions, shell, type WebContents } from 'electron';
 import yazl from 'yazl';
 import { bigOf, blocks, contentOf, slideCount, tagOf, type Content } from '../shared/content';
 import { en } from '../shared/en';
 import { itemAfter, liveContent, liveItem, mix, newEngine, newShow, reduce, type Action, type Effect } from '../shared/engine';
-import { DEFAULT_KEYS, readKey, toAction, type Command } from '../shared/keys';
+import { BROWSE, DEFAULT_KEYS, readKey, toAction, type Command } from '../shared/keys';
 import type { Asset, CheckReport, Engine, HtmlItem, Item, LogoFit, MusicMode, Offline, Shape, Place, Project, ProjectSummary, Settings, ShowState, Slide, Snapshot, Tag, WebItem } from '../shared/types';
 import { Canva } from './canva';
 import { checkShow, fingerprint } from './check';
@@ -75,6 +75,8 @@ export class ShowApp {
   /** The big screen is in use, whichever screen the operator is on. */
   get running() { return !!this.engine?.show.active && this.screen !== 'recover' && this.screen !== 'home'; }
   private typing = false;
+  /** The large view of all slides is open on the laptop. */
+  private browsing = false;
   private crashes = new Map<string, number[]>();
   private shown = '';
   private failedKey = '';
@@ -113,7 +115,7 @@ export class ShowApp {
       front: () => { this.streaming = false; if (this.op && !this.op.isDestroyed()) this.op.webContents.send('front', null); },
       reshaped: () => { for (const p of this.pages.values()) p.reshape(this.output.stretch); }
     });
-    this.editView = new EditView(() => this.op, () => this.projects.dir(this.project!.id), (d) => this.op.webContents.send('edit:step', d), (n) => this.op.webContents.send('edit:slide', n), () => this.op.webContents.send('edit:menu', null));
+    this.editView = new EditView(() => this.op, () => this.projects.dir(this.project!.id), (d) => this.op.webContents.send('edit:step', d), (n) => this.op.webContents.send('edit:slide', n), (at) => this.op.webContents.send('edit:menu', at));
     this.canva = new Canva(() => { this.shown = this.liveKind() === 'canva' ? '' : this.shown; this.failedKey = ''; void this.pump(); this.push(); }, (v) => this.output.detach(v), (w) => this.listen(w));
   }
 
@@ -172,11 +174,15 @@ export class ShowApp {
       if (!m.isEditable && !m.selectionText.trim()) return;
       const c = m.editFlags, t: Electron.MenuItemConstructorOptions[] = m.isEditable ? [{ role: 'undo', enabled: c.canUndo }, { role: 'redo', enabled: c.canRedo }, { type: 'separator' }, { role: 'cut', enabled: c.canCut }, { role: 'copy', enabled: c.canCopy }, { role: 'paste', enabled: c.canPaste }, { type: 'separator' }, { role: 'selectAll' }] : [{ role: 'copy' }];
       if (process.env.SC_TEST) { this.lastMenu = t; return; }
-      Menu.buildFromTemplate(t).popup({ window: w });
+      const names: Record<string, [string, string]> = { undo: ['Undo', 'Z'], redo: ['Redo', 'Y'], cut: ['Cut', 'X'], copy: ['Copy', 'C'], paste: ['Paste', 'V'], selectAll: ['Select all', 'A'] }, mod = process.platform === 'darwin' ? '⌘' : 'Ctrl';
+      w.webContents.send('menu:text', t.map((x) => (x.role ? { what: x.role, label: names[x.role][0], key: `${mod}+${names[x.role][1]}`, on: x.enabled !== false } : null)));
     });
     w.webContents.on('will-navigate', (e) => e.preventDefault());
     w.webContents.on('render-process-gone', () => { log('operator.gone'); if (!this.quitting && !w.isDestroyed()) void w.loadURL('app://ui/operator.html'); });
     w.webContents.ipc.on('op:typing', (_e, on: boolean) => { this.typing = !!on; });
+    w.webContents.ipc.on('op:editAside', (_e, on: boolean) => this.editView.aside(!!on));
+    w.webContents.ipc.on('op:browsing', (_e, on: boolean) => { this.browsing = !!on; });
+    w.webContents.on('did-start-loading', () => { this.browsing = false; this.editView.aside(false); });
     w.webContents.ipc.on('op:edit', (_e, m: { id: string; slide: number; box: { x: number; y: number; width: number; height: number } } | null) => {
       const i = m && this.screen === 'prepare' ? this.project?.items.find((x) => x.id === m.id) : null, z = w.webContents.getZoomFactor(), n = (v: unknown) => (Number(v) || 0) * z;
       this.editView.place(i?.type === 'html' ? i : null, Math.max(0, Math.trunc(Number(m?.slide)) || 0), m?.box ? { x: n(m.box.x), y: n(m.box.y), width: n(m.box.width), height: n(m.box.height) } : null);
@@ -254,8 +260,9 @@ export class ShowApp {
       const interacting = this.engine.ui.interact && isOp;
       if (!this.running) return;
       // While editing, only hiding the big screen works from here; every other key belongs to the editor.
-      const editing = isOp && this.screen === 'prepare';
-      const captured = this.engine.ui.interact || (!isOp && this.canva.open && wc !== this.output.player?.webContents && wc !== this.output.cover?.webContents);
+      const editing = isOp && this.screen === 'prepare', browsing = isOp && this.browsing && !this.typing;
+      if (browsing && !i.control && !i.meta && !i.alt && BROWSE.test(i.code)) return;
+      const captured = (this.engine.ui.interact && !browsing) || (!isOp && this.canva.open && wc !== this.output.player?.webContents && wc !== this.output.cover?.webContents);
       const k = readKey({ code: i.code, repeat: i.isAutoRepeat, ctrl: i.control, meta: i.meta, alt: i.alt, shift: i.shift }, this.prefs.shortcuts, { typing: isOp && this.typing, captured });
       if (editing && !(k && k !== 'swallow' && (k.cmd === 'panic' || k.cmd === 'logo'))) return;
       if (k === null) {
@@ -277,7 +284,7 @@ export class ShowApp {
     // One extra press while a file is changing must not skip a second file.
     if ((cmd === 'next' || cmd === 'prev') && Date.now() - this.crossedAt < 400) return;
     if (cmd === 'nextItem') { const now = Date.now(); if (now - this.lastNext < 450) return; this.lastNext = now; }
-    if (cmd === 'help') return this.op.webContents.send('help', null);
+    if (cmd === 'help' || cmd === 'slides') return this.op.webContents.send(cmd, null);
     if (cmd === 'musicUp' || cmd === 'musicDown') return this.act({ t: 'volume', which: 'music', value: this.engine!.show.vol.music + (cmd === 'musicUp' ? 5 : -5) });
     if (cmd === 'fallback') { const i = liveItem(this.engine!, this.project!); if (i && this.canFallBack(i)) this.act({ t: 'useFallback', itemId: i.id, on: !this.engine!.show.fallback[i.id] }); return; }
     const a = toAction(cmd, digit);
@@ -625,11 +632,7 @@ export class ShowApp {
   /** Shows a menu the interface described and tells it which entry was chosen. */
   private menu(items: (MenuItem | null)[]): Promise<string | null> {
     if (process.env.SC_TEST && this.answer) { this.lastMenu = items; return Promise.resolve(this.answer(items.filter((x): x is MenuItem => !!x))); }
-    return new Promise((done) => {
-      const build = (list: (MenuItem | null)[], depth: number): Electron.MenuItemConstructorOptions[] => list.slice(0, 60).map((x) => !x ? { type: 'separator' } : { label: String(x.label).slice(0, 80).replace(/&/g, '&&'), enabled: x.enabled !== false, ...(x.sub && depth < 3 ? { submenu: build(x.sub, depth + 1) } : { type: x.checked === undefined ? 'normal' : 'checkbox', checked: !!x.checked, click: () => done(String(x.id)) }), ...(x.key ? { accelerator: x.key, registerAccelerator: false } : {}) });
-      // Closing and choosing can be reported in either order, so closing waits a moment before it means "nothing".
-      Menu.buildFromTemplate(build(items, 0)).popup({ window: this.op, callback: () => setTimeout(() => done(null), 250) });
-    });
+    return Promise.resolve(null);
   }
   /** Changes the music list and keeps the track that is playing right where it is. */
   private editMusic(order: number[]) {
@@ -1023,6 +1026,7 @@ export class ShowApp {
       case 'shortcut': { const c = str('cmd'), code = str('code', 40); if (!(c in DEFAULT_KEYS) || /^(Digit|Numpad\d|Escape|Control|Shift|Alt|Meta)/.test(code)) return false; const clash = Object.entries(this.prefs.shortcuts).find(([k, v]) => v === code && k !== c); if (clash) this.prefs.shortcuts[clash[0]] = this.prefs.shortcuts[c]; this.prefs.shortcuts[c] = code; void this.prefStore.save(this.prefs); this.push(); return true; }
       case 'resetShortcuts': this.prefs.shortcuts = { ...DEFAULT_KEYS }; void this.prefStore.save(this.prefs); return this.push();
       case 'diagnostics': { const f = a.file ? str('file') : (await dialog.showSaveDialog(this.op, { defaultPath: 'show-control-diagnostics.zip' })).filePath; if (f) { await this.diagnostics(f); this.say(en.ok.diagnostics); } return; }
+      case 'textAction': { const w = this.op.webContents, go: Record<string, () => void> = { undo: () => w.undo(), redo: () => w.redo(), cut: () => w.cut(), copy: () => w.copy(), paste: () => w.paste(), selectAll: () => w.selectAll() }; return go[str('what')]?.(); }
       case 'pixels': return this.output.pixels;
       case 'lookForUpdate': return this.updates.look(true);
       case 'installUpdate': if (this.updates.state.kind === 'ready' && this.jobs.all.length) return this.say('Files are still being added. Update when they are done.'); return this.updates.install();

@@ -25,6 +25,9 @@ If you move the slide guests are looking at, they keep seeing it. The file on sc
 ## Logo
 In **Settings**, choose a picture or a video. A video plays over and over, without its sound, and starts from the beginning each time you press **L**. Choose whether it fills the screen, shows completely or sits small in the middle.
 
+## All slides
+Press **G**, or **All slides** above the strip, to see every slide of the file large, over the whole laptop screen. Guests don't see it, and the show carries on. Click a slide to preview it. To put it on the big screen, double-click it, press **Enter**, or use **Show** in its corner. **Backspace** brings back the slide you came from. The arrows move around, a number goes straight to that slide, **−** and **+** change the size, and the file name at the top opens another file. **Esc** closes it. While editing, a double-click opens the slide for editing instead.
+
 ## Updates
 New versions arrive in the background. When one is ready, **Restart to update** appears at the top. Press it, and the app closes and opens again with the new version. Your shows stay as they are. Nothing is fetched or installed during a show. To look right away, open **Settings** and press **Check for updates**.
 
@@ -64,6 +67,7 @@ Right-click almost anything for what you can do with it: files, slides, the big 
 | P | Play or pause |
 | B | Plain black, or back to the show |
 | L | Your logo, or back to the show |
+| G | All slides, large |
 | Enter | Send the preview live, or confirm a slide number |
 | 0 to 9 | Type a slide number |
 | Backspace | Return to before the last jump |

@@ -7,6 +7,7 @@ import type { Snapshot } from '../shared/types';
 import { UpdateButton } from './parts';
 import { clock, Dialog, IconButton, Pic, run, thumbOf, useSnapshot } from './lib';
 import { openMenu } from './menu';
+import { Menus } from './menus';
 import { Help, Prepare } from './prepare';
 import { Show } from './show';
 
@@ -54,6 +55,7 @@ function App() {
   const files = (e: DragEvent) => e.dataTransfer.types.includes('Files');
   return <div style={{ height: '100%', position: 'relative' }} className={`${over ? 'dropping' : ''} ${s.shape === 'squeezed' ? 'squeezed' : ''}`} onDragOver={(e) => { if (!files(e)) return; e.preventDefault(); const t = canDrop ? (e.target as HTMLElement).closest<HTMLElement>('[data-add]') : null; if (adding.current !== t) { adding.current?.classList.remove('adding'); t?.classList.add('adding'); adding.current = t; } setOver(canDrop && !t); }} onDragLeave={(e) => { if (e.relatedTarget) return; setOver(false); adding.current?.classList.remove('adding'); adding.current = null; }} onDrop={(e) => { if (!files(e)) return; e.preventDefault(); setOver(false); const group = adding.current?.dataset.add; adding.current?.classList.remove('adding'); adding.current = null; if (!canDrop) return; const list = [...e.dataTransfer.files].map((f) => window.bridge.pathOf(f)).filter(Boolean); const deck = document.querySelector<HTMLElement>('[data-deck]')?.dataset.deck; if (list.length) void (deck ? run('replaceDeck', { id: deck, file: list[0] }) : group ? run('addSlides', { id: group, files: list }) : run('addFiles', { files: list })); }}>
     {s.screen === 'home' && <Home s={s} theme={theme} />}{s.screen === 'recover' && <Recover s={s} theme={theme} />}{s.screen === 'prepare' && s.project && <Prepare s={s} theme={theme} />}{s.screen === 'show' && s.project && s.engine && <Show s={s} theme={theme} />}
+    <Menus theme={theme} />
     {help && <div className={theme}><Help s={s} close={() => setHelp(false)} /></div>}
     {!!zoom && !toast && <div className={theme}><div className="toast" role="status" style={{ paddingInlineEnd: 14 }}>{zoom}%</div></div>}
     {toast && <div className={theme}><div className={`toast ${toast.kind}`} role="alert"><span>{toast.text}</span><button onClick={() => setSeen(toast.at)}>Close</button></div></div>}

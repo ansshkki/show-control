@@ -9,6 +9,7 @@ import { Mirror } from './mirror';
 import { addMenu, liveFileMenu, liveSlideMenu, openMenu, volumeMenu, type Menu } from './menu';
 import { Music } from './music';
 import { FileList, Film, Split } from './parts';
+import { AllSlides } from './slides';
 
 function Notes({ text }: { text: string }) {
   const [size, setSize] = useKept('notes', 16), set = (d: number) => setSize(Math.max(12, Math.min(40, size + d)));
@@ -30,7 +31,8 @@ const VideoBar = () => {
 
 export function Show({ s, theme }: { s: Snapshot; theme: 'light' | 'dark' }) {
   const p = s.project!, e = s.engine!, live = e.show.live, K = s.shortcuts;
-  const [wl, setWl] = useKept('w-left', 236), [wr, setWr] = useKept('w-right', 300), [hs, setHs] = useKept('h-strip', 132), [direct, setDirect] = useKept('direct', false), [ending, setEnding] = useState(false);
+  const [wl, setWl] = useKept('w-left', 236), [wr, setWr] = useKept('w-right', 300), [hs, setHs] = useKept('h-strip', 132), [direct, setDirect] = useKept('direct', false), [ending, setEnding] = useState(false), [all, setAll] = useState(false);
+  useEffect(() => window.bridge.on('slides', () => setAll((x) => !x)), []);
   const item = liveItem(e, p), fb = (i?: Item) => !!i && !!e.show.fallback[i.id];
   const content = item ? contentOf(item, fb(item)) : null, slides = item ? slideInfo(item, fb(item)) : [];
   const pv = e.ui.preview, pvItem = pv ? p.items.find((i) => i.id === pv.itemId) : undefined, after = itemAfter(e, p), before = itemBefore(e, p);
@@ -106,7 +108,7 @@ export function Show({ s, theme }: { s: Snapshot; theme: 'light' | 'dark' }) {
     </main>
     <><Split dir="h" flip label="Height of the slides" size={hs} set={setHs} start={132} min={104} max={280} />
       <section aria-label="Slides" className="pane" style={{ height: hs }}>
-        <div className="head" style={{ height: 28, fontWeight: 400 }}><b className="cut" dir="auto" style={{ maxWidth: '40%' }}>{film?.title}</b><span className="m">{filmSlides.length ? `${filmSlides.length} slides` : ''}{film && film.id !== live?.itemId ? `${filmSlides.length ? ', ' : ''}not on the big screen` : ''}</span><span className="grow" /><span className="m s">Click a slide to</span><span className="seg" role="group" aria-label="What a click on a slide does"><button aria-pressed={!direct} onClick={() => setDirect(false)} title="Look at it privately. Double-click shows it.">Preview</button><button aria-pressed={direct} onClick={() => setDirect(true)} title="Show it on the big screen at once">Show it</button></span></div>
+        <div className="head" style={{ height: 28, fontWeight: 400 }}><b className="cut" dir="auto" style={{ maxWidth: '40%' }}>{film?.title}</b><span className="m">{filmSlides.length ? `${filmSlides.length} slides` : ''}{film && film.id !== live?.itemId ? `${filmSlides.length ? ', ' : ''}not on the big screen` : ''}</span>{film && <button className="sec" style={{ height: 22, fontSize: 12 }} title={`See every slide large and choose one. Guests don't see it. (${key('slides')})`} onClick={() => setAll(true)}>All slides <kbd>{key('slides')}</kbd></button>}<span className="grow" /><span className="m s">Click a slide to</span><span className="seg" role="group" aria-label="What a click on a slide does"><button aria-pressed={!direct} onClick={() => setDirect(false)} title="Look at it privately. Double-click shows it.">Preview</button><button aria-pressed={direct} onClick={() => setDirect(true)} title="Show it on the big screen at once">Show it</button></span></div>
         {film && !!filmSlides.length ? <Film p={p} item={film} fallback={fb(film)} live={film.id === live?.itemId ? live.slide : undefined} preview={pvItem?.id === film.id ? pv!.slide : undefined} state={word} color={color} onPick={pick} onLive={(n) => jump({ itemId: film.id, slide: n })} onMenu={(x, n) => void openMenu(x, liveSlideMenu(film, n, film.id === live?.itemId && n === live.slide))} /> : <div className="m row grow" style={{ justifyContent: 'center' }}>{film ? 'This file has no slides. The arrows go to the file before or after it.' : 'Choose a file on the left.'}</div>}
       </section></>
     <footer>
@@ -114,6 +116,9 @@ export function Show({ s, theme }: { s: Snapshot; theme: 'light' | 'dark' }) {
       {([['music', 'Music'], ['item', 'This file'], ['master', 'Everything']] as const).map(([k, l]) => <label key={k} className="row m s" onContextMenu={(x) => void openMenu(x, volumeMenu(vol(k), e.show.vol[k]))} title={`${l}, ${e.show.vol[k]}%`}>{l}<span style={{ width: 84 }}><Slider label={l} value={e.show.vol[k]} onChange={vol(k)} /></span></label>)}
       <IconButton n={e.show.vol.muted ? 'mute' : 'sound'} label={e.show.vol.muted ? 'Sound is off. Turn it on' : 'Mute everything'} aria-pressed={e.show.vol.muted} style={e.show.vol.muted ? { background: '#B3261E', color: '#fff' } : undefined} onClick={() => act({ t: 'mute' })} />
     </footer>
+    {all && film && <AllSlides p={p} item={film} fallback={fb(film)} live={film.id === live?.itemId ? live.slide : undefined} picked={pvItem?.id === film.id ? pv!.slide : undefined} state={word} color={color} where="on the big screen" hint="Only you see this. Double-click or Enter shows a slide." extra={<Hide s={s} />}
+      onPick={(n) => void act({ t: 'preview', at: { itemId: film.id, slide: n } })} onShow={(n) => { jump({ itemId: film.id, slide: n }); setAll(false); }} onOpen={(n) => { if (film.id !== live?.itemId || n !== live.slide) jump({ itemId: film.id, slide: n }); setAll(false); }}
+      onFile={browse} onMenu={(x, n) => void openMenu(x, liveSlideMenu(film, n, film.id === live?.itemId && n === live.slide))} close={() => setAll(false)} />}
     {ending && <div className="veil"><div className="dialog" style={{ width: 340 }}><h2>End the show?</h2><p className="m">The big screen goes away and the music stops.</p><div className="row" style={{ justifyContent: 'end' }}><button className="sec" autoFocus onClick={() => setEnding(false)}>Keep going</button><button className="pri" onClick={() => run('endShow')}>End the show</button></div></div></div>}
   </div>;
 }

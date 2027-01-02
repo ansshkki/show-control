@@ -32,6 +32,9 @@ export function useKept<T>(key: string, start: T) {
   const [v, set] = useState<T>(() => { try { return JSON.parse(localStorage.getItem(key) ?? '') as T; } catch { return start; } });
   return [v, (x: T) => { set(x); localStorage.setItem(key, JSON.stringify(x)); }] as const;
 }
+let held = 0;
+/** While something on the laptop is open that uses the arrows, Enter and Escape. Other keys keep running the show. */
+export function holdKeys() { held++; window.bridge.send('op:browsing', true); let done = false; return () => { if (done) return; done = true; held--; window.bridge.send('op:browsing', held > 0); }; }
 /** A slider that follows the pointer at once and doesn't fight updates coming back. */
 export function Slider({ label, value, max = 100, step = 1, onChange }: { label: string; value: number; max?: number; step?: number; onChange: (v: number) => void }) {
   const [held, hold] = useState<number | null>(null);
@@ -46,7 +49,8 @@ const PATHS: Record<string, ReactNode> = {
   sun: <><circle cx="8" cy="8" r="2.8" /><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></>, moon: <path d="M13 9.6A5.6 5.6 0 0 1 6.4 3a5.6 5.6 0 1 0 6.6 6.6z" />,
   note: <><path d="M6 12.2V3.4l7-1.4v8.6" /><circle cx="4.3" cy="12.2" r="1.7" /><circle cx="11.3" cy="10.6" r="1.7" /></>, sound: <><path d="M2.5 6v4h2.6L8.6 13V3L5.1 6z" /><path d="M11 5.8a3.2 3.2 0 0 1 0 4.4" /></>, mute: <><path d="M2.5 6v4h2.6L8.6 13V3L5.1 6z" /><path d="m11 6 3.4 4M14.4 6 11 10" /></>,
   dark: <rect className="f" x="2" y="3.2" width="12" height="9.6" rx="1.4" />, badge: <><rect x="2" y="3.2" width="12" height="9.6" rx="1.4" /><circle className="f" cx="8" cy="8" r="2.2" /></>,
-  up: <path d="m4 10 4-4 4 4" />, eyeoff: <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4zM3 13 13 3" />, eye: <><path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" /><circle cx="8" cy="8" r="1.6" /></>, hand: <path d="M3 2.5 12.5 7 8.6 8.6 7 12.5z" />, gear: <><circle cx="8" cy="8" r="2" /><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6 5 5M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4" /></>
+  up: <path d="M8 13V3M4 7l4-4 4 4" />, down: <path d="M8 3v10M4 9l4 4 4-4" />, check: <path d="m3 8.5 3.2 3.2L13 4.8" />, trash: <path d="M3 4.5h10M6.2 4.5V3h3.6v1.5M4.2 4.5l.6 8.5h6.4l.6-8.5" />, pen: <path d="M3 13l.7-2.9L10.9 3l2.1 2.1-7.1 7.2z" />, copy: <><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.4" /><path d="M10.5 3H4.4A1.4 1.4 0 0 0 3 4.4v6.1" /></>,
+  again: <path d="M13 3v3.2H9.8M12.7 6.2A5 5 0 1 0 13 8.6" />, open: <path d="M9 3h4v4M13 3 7.5 8.5M7 4H3.5v8.5H12V9" />, screen: <><rect x="2" y="3" width="12" height="8" rx="1.2" /><path d="M6 13.5h4" /></>, fold: <path d="m4 10 4-4 4 4" />, eyeoff: <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4zM3 13 13 3" />, eye: <><path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" /><circle cx="8" cy="8" r="1.6" /></>, hand: <path d="M3 2.5 12.5 7 8.6 8.6 7 12.5z" />, gear: <><circle cx="8" cy="8" r="2" /><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6 5 5M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4" /></>
 };
 export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 16 16" aria-hidden="true">{PATHS[n]}</svg>;
 export const IconButton = ({ n, label, k, ...x }: { n: string; label: string; k?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...x} className={`ic ${x.className ?? ''}`} aria-label={label} title={k ? `${label} (${k})` : label}><Icon n={n} /></button>;

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { session as sessions, WebContentsView, type BrowserWindow } from 'electron';
+import { screen, session as sessions, WebContentsView, type BrowserWindow } from 'electron';
 import type { HtmlItem } from '../shared/types';
 import { JS } from './deckscript';
 import { deckUrl, lockDown, preload } from './pages';
@@ -16,7 +16,7 @@ export class EditView {
   private key = '';
   private slide = -1;
   private turn = 0;
-  constructor(private win: () => BrowserWindow, private dir: () => string, private step: (d: 1 | -1) => void, private moved: (slide: number) => void, private menu: () => void) {}
+  constructor(private win: () => BrowserWindow, private dir: () => string, private step: (d: 1 | -1) => void, private moved: (slide: number) => void, private menu: (at: { x: number; y: number }) => void) {}
 
   place(item: HtmlItem | null, slide: number, box: Box | null) {
     if (!item || !box || box.width < 40) return this.close();
@@ -35,12 +35,15 @@ export class EditView {
     v.setBackgroundColor('#000000'); wc.setAudioMuted(true);
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => { if (!e.url.startsWith(`showdeck://${item.id}/`)) e.preventDefault(); });
-    wc.on('context-menu', () => this.menu());
+    wc.on('context-menu', () => { const w = this.win(), p = screen.getCursorScreenPoint(), b = w.getContentBounds(), z = w.webContents.getZoomFactor(); w.webContents.focus(); this.menu({ x: (p.x - b.x) / z, y: (p.y - b.y) / z }); });
     wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && !i.control && !i.alt && (i.code === 'ArrowRight' || i.code === 'ArrowLeft') && item.report?.presenter) { e.preventDefault(); this.step(i.code === 'ArrowRight' ? 1 : -1); } });
     wc.ipc.on('deck:event', async () => { const at = await this.run<number>(JS.current).catch(() => -1); if (this.view === v && Number.isInteger(at) && at >= 0 && at !== this.slide) { this.slide = at; this.moved(at); } });
-    this.slide = slide; this.win().contentView.addChildView(v);
+    this.slide = slide; v.setVisible(!this.hidden); this.win().contentView.addChildView(v);
     void wc.loadURL(deckUrl(item, '?showdeck=preview')).then(() => { if (this.view === v && item.report?.presenter) void this.go(this.slide); }).catch(() => {});
   }
+  /** Out of sight for a moment, but left running, so nothing in the deck starts over. */
+  aside(on: boolean) { this.hidden = on; this.view?.setVisible(!on); }
+  private hidden = false;
   private run<T>(code: string, ms = 2000) { const v = this.view; return v && !v.webContents.isDestroyed() ? within(v.webContents.executeJavaScript(code, true) as Promise<T>, ms) : Promise.reject(new Error('closed')); }
   private async go(slide: number) {
     const mine = ++this.turn;

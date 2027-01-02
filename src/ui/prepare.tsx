@@ -3,9 +3,10 @@ import { blocks, contentOf, slideInfo } from '../shared/content';
 import { DEFAULT_KEYS, type Command } from '../shared/keys';
 import type { CheckResult, DeckItem, HtmlItem, Item, Project, Snapshot } from '../shared/types';
 import { Dialog, clock, LogoPic, Icon, IconButton, keyName, Pic, run, sharpOf, Slider, thumbOf, url, useDraft, useKept } from './lib';
-import { LiveBar, Switch } from './live';
-import { addMenu, fileMenu, openMenu, slideMenu, trackMenu } from './menu';
+import { LiveBar, stateOf, Switch } from './live';
+import { addMenu, fileMenu, openMenu, slideMenu, trackMenu, type Point } from './menu';
 import { Modes, trackName } from './music';
+import { AllSlides } from './slides';
 import { FileList, Film, Split, UpdateButton } from './parts';
 import { slid, useSort } from './sort';
 
@@ -54,14 +55,14 @@ function AutoPlay({ i }: { i: DeckItem }) {
   return <div className="row"><label className="row"><input type="checkbox" checked={on} onChange={(e) => put(e.target.checked ? Math.max(1, Number(secs) || 5) : null)} />Change by itself every</label><input type="number" aria-label="Seconds for each slide" min={1} max={3600} value={secs} disabled={!on} onChange={(e) => { setSecs(e.target.value); const v = Number(e.target.value); if (on && v >= 1 && v <= 3600) put(v); }} style={{ width: 58, height: 26, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 5, paddingInline: 6 }} /><span>seconds</span>{on && <span className="m">{i.end === 'loop' ? 'and start again at the end' : ''}</span>}</div>;
 }
 
-function Details({ p, i, n, pick: setSlide, step, ends, covered, menu, openDeck, openPaste }: { p: Project; i: Item; n: number; pick: (n: number) => void; step: (d: 1 | -1) => void; ends: { l: boolean; r: boolean }; covered: boolean; menu: (e: React.MouseEvent | null, slide: number) => void; openDeck: () => void; openPaste: () => void }) {
+function Details({ p, i, n, pick: setSlide, step, ends, covered, menu, openDeck, openPaste, openAll, allKey }: { openAll: () => void; allKey: string; p: Project; i: Item; n: number; pick: (n: number) => void; step: (d: 1 | -1) => void; ends: { l: boolean; r: boolean }; covered: boolean; menu: (e: React.MouseEvent, slide: number) => void; openDeck: () => void; openPaste: () => void }) {
   const slides = slideInfo(i);
   const title = useDraft(i.title, set(i.id, 'title'), i.id);
   const notes = useDraft(slides.length ? slides[n].notes : i.notes, (v) => (slides.length ? void run('setSlide', { id: i.id, slide: n, key: 'notes', value: v }) : set(i.id, 'notes')(v)), `${i.id}:${n}`);
   const address = useDraft('url' in i ? i.url : '', (v) => { if (URL.canParse(v)) set(i.id, 'url')(v); }, i.id);
   const spare = i.type === 'canva' ? i.offline : i.type === 'web' ? i.fallback : null;
   return <>
-    <div className="row"><input type="text" aria-label="Title" dir="auto" {...title} style={{ fontWeight: 600 }} /><button className="danger" onClick={() => run('removeItem', { id: i.id })}>Remove</button></div>
+    <div className="row"><input type="text" aria-label="Title" dir="auto" {...title} style={{ fontWeight: 600 }} />{slides.length > 1 && <button className="sec" title={`See every slide large (${allKey})`} onClick={openAll}>All slides <kbd>{allKey}</kbd></button>}<button className="danger" onClick={() => run('removeItem', { id: i.id })}>Remove</button></div>
     <div onContextMenu={(e) => menu(e, n)} style={{ flex: '1 1 0', minHeight: 90, containerType: 'size', display: 'flex', justifyContent: 'center' }}><Stage p={p} i={i} n={n} covered={covered} /></div>
     {/* Always the same height, so the picture above never changes size between files. */}
     <div className="col scroll" data-scroll data-testid="details" style={{ flex: 'none', height: 'clamp(190px, 54%, 336px)' }}>
@@ -153,7 +154,7 @@ function Settings({ s, close }: { s: Snapshot; close: () => void }) {
     <div className="row"><button className="quiet grow" onClick={() => run('diagnostics')}>Export diagnostics</button><button className="pri" onClick={close}>Done</button></div>
   </Dialog>;
 }
-const NAMES: Record<Command, string> = { nextItem: 'Next file', next: 'Next slide or step, also Space', prev: 'Previous slide or step', togglePlay: 'Play or pause', panic: 'Black on the big screen', logo: 'Logo on the big screen', enter: 'Send the preview live, or confirm a number', back: 'Return to before the last jump', music: 'Play or pause music', musicDown: 'Music down', musicUp: 'Music up', fallback: 'Use the offline copy', help: 'This list' };
+const NAMES: Record<Command, string> = { nextItem: 'Next file', next: 'Next slide or step, also Space', prev: 'Previous slide or step', togglePlay: 'Play or pause', panic: 'Black on the big screen', logo: 'Logo on the big screen', enter: 'Send the preview live, or confirm a number', back: 'Return to before the last jump', music: 'Play or pause music', musicDown: 'Music down', musicUp: 'Music up', fallback: 'Use the offline copy', help: 'This list', slides: 'See all slides, large' };
 export function Help({ s, close }: { s: Snapshot; close: () => void }) {
   const [edit, setEdit] = useState<string | null>(null), live = s.screen === 'show';
   useEffect(() => { if (!edit) return; const k = async (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); if (e.code !== 'Escape') await run('shortcut', { cmd: edit, code: e.code }); setEdit(null); }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true); }, [edit]);
@@ -176,7 +177,7 @@ export function Prepare({ s, theme }: { s: Snapshot; theme: 'light' | 'dark' }) 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.veil') || t.matches?.('input:not([type=checkbox]),textarea,select,video,[role=separator]')) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.veil,.all,.menus') || t.matches?.('input:not([type=checkbox]),textarea,select,video,[role=separator]')) return;
       if (e.code === 'ArrowRight' || e.code === 'ArrowLeft' || e.code === 'PageDown' || e.code === 'PageUp') { e.preventDefault(); go.current.step(e.code === 'ArrowRight' || e.code === 'PageDown' ? 1 : -1); }
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { e.preventDefault(); const q = now.current; go.current.show(q.items[q.at + (e.code === 'ArrowDown' ? 1 : -1)], 0); }
     };
@@ -186,13 +187,15 @@ export function Prepare({ s, theme }: { s: Snapshot; theme: 'light' | 'dark' }) 
   const [track, setTrack] = useState<string | null>(null);
   const rename = () => setTimeout(() => { const t = document.querySelector<HTMLInputElement>('[aria-label="Title"]'); t?.focus(); t?.select(); }, 60);
   const forFile = (i: Item) => fileMenu(p, i, s, { rename, deck: () => { pick(i.id); open('deck'); } });
-  const menu = (e: React.MouseEvent | null, slide: number) => { if (!sel) return; if (slide !== n) show(sel, slide); void openMenu(e, slides || sel.type === 'deck' ? slideMenu(sel, slide, { file: forFile(sel), running: s.engine?.show.active }) : forFile(sel)); };
+  const menu = (e: React.MouseEvent | Point, slide: number) => { if (!sel) return; if (slide !== n) show(sel, slide); void openMenu(e, slides || sel.type === 'deck' ? slideMenu(sel, slide, { file: forFile(sel), running: s.engine?.show.active }) : forFile(sel)); };
   const menuRef = useRef(menu); menuRef.current = menu; const nRef = useRef(n); nRef.current = n;
-  useEffect(() => window.bridge.on('edit:menu', () => menuRef.current(null, nRef.current)), []);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.code === 'F2' && !document.querySelector('.veil')) { e.preventDefault(); rename(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => window.bridge.on('edit:menu', (at) => menuRef.current(at as Point, nRef.current)), []);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.code === 'F2' && !document.querySelector('.veil,.all,.menus')) { e.preventDefault(); rename(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const now = useRef({ items: p.items, at }); now.current = { items: p.items, at };
   const [wl, setWl] = useKept('w-left', 236), [wr, setWr] = useKept('w-check', 300);
   const close = () => { open(null); setText(''); };
+  const [all, setAll] = useState(false), slidesKey = s.shortcuts.slides;
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.code !== slidesKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.veil') || (e.target as HTMLElement).matches?.('input:not([type=checkbox]):not([type=range]),textarea,select')) return; e.preventDefault(); setAll((x) => !x); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [slidesKey]);
   // Files on their way are listed in the file list itself; this line is for everything else.
   const job = s.jobs.find((j) => !j.row && (!j.itemId || j.itemId === 'logo'));
   if (modal === 'deck' && sel?.type === 'html') return <DeckSetup s={s} i={sel} theme={theme} back={close} />;
@@ -206,11 +209,13 @@ export function Prepare({ s, theme }: { s: Snapshot; theme: 'light' | 'dark' }) 
         <div className="row" style={{ padding: 8, gap: 4, borderTop: '1px solid var(--line)' }}><button className="quiet grow" title="Adds every file in a folder. A folder with an index page is added as one website." onClick={() => run('chooseFolder')}>Add folder</button><button className="quiet grow" onClick={() => open('link')}>Add link</button></div>
       </section>
       <Split dir="v" label="Width of the file list" size={wl} set={setWl} start={236} min={190} max={380} />
-      <section aria-label="Selected file" className="col grow" style={{ padding: 12, gap: 8 }}>{sel ? <Details key={sel.id} p={p} i={sel} n={n} pick={(x) => show(sel, x)} step={step} ends={ends} covered={!!modal || !!track} menu={menu} openDeck={() => open('deck')} openPaste={() => open('paste')} /> : s.jobs.some((j) => j.row) ? <div className="drop grow"><i className="spin" /><span>Adding your first files</span></div> : <button className="drop grow" style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => run('chooseFiles')}><b style={{ fontSize: 16, color: 'var(--text)' }}>Drop your files here</b><span style={{ maxWidth: 360 }}>Video, photos, PowerPoint, PDF, HTML or music. Photos dropped together become one slideshow. You can drop a whole folder too.</span></button>}</section>
+      <section aria-label="Selected file" className="col grow" style={{ padding: 12, gap: 8 }}>{sel ? <Details key={sel.id} p={p} i={sel} n={n} pick={(x) => show(sel, x)} step={step} ends={ends} covered={!!modal || !!track || all} openAll={() => setAll(true)} allKey={keyName(slidesKey)} menu={menu} openDeck={() => open('deck')} openPaste={() => open('paste')} /> : s.jobs.some((j) => j.row) ? <div className="drop grow"><i className="spin" /><span>Adding your first files</span></div> : <button className="drop grow" style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => run('chooseFiles')}><b style={{ fontSize: 16, color: 'var(--text)' }}>Drop your files here</b><span style={{ maxWidth: 360 }}>Video, photos, PowerPoint, PDF, HTML or music. Photos dropped together become one slideshow. You can drop a whole folder too.</span></button>}</section>
       <Split dir="v" flip label="Width of the check panel" size={wr} set={setWr} start={300} min={250} max={460} />
       <section aria-label="Check show" className="pane" style={{ width: wr, padding: 12, gap: 8 }}><Check s={s} pick={pick} open={open} /></section>
     </main>
     <LiveBar s={s} sel={sel} slide={n} end={() => open('end')} />
+    {all && sel && <AllSlides p={p} item={sel} live={s.engine?.show.active && s.engine.show.live?.itemId === sel.id ? s.engine.show.live.slide : undefined} picked={n} state={stateOf(s)[0]} color={stateOf(s)[1]} where={s.output.display || s.engine?.show.active ? 'on the big screen' : 'in a window'} hint="Double-click or Enter opens a slide for editing."
+      onPick={(x) => show(sel, x)} onOpen={(x) => { show(sel, x); setAll(false); }} onShow={(x) => { show(sel, x); void run('present', { from: { itemId: sel.id, slide: x } }); setAll(false); }} onFile={(i) => show(i, 0)} onMenu={menu} close={() => setAll(false)} />}
     {modal === 'end' && <Dialog title="Take the show off the big screen?" onClose={close} width={340}><p className="m">The big screen goes away and the music stops. Your edits stay.</p><div className="row" style={{ justifyContent: 'end' }}><button className="sec" onClick={close}>Keep it on</button><button className="pri" onClick={() => { void run('endShow'); close(); }}>Take it off</button></div></Dialog>}
     {track && <Dialog title="Rename the track" onClose={() => { setTrack(null); setText(''); }}><form className="col" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); void run('renameTrack', { id: track, name: `${text.trim()}${/\.\w+$/.exec(p.assets[track]?.name ?? '')?.[0] ?? '.mp3'}` }); setTrack(null); setText(''); }}><input type="text" dir="auto" aria-label="Track name" value={text} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} /><div className="row" style={{ justifyContent: 'end' }}><button type="button" className="sec" onClick={() => { setTrack(null); setText(''); }}>Cancel</button><button className="pri" disabled={!text.trim()}>Rename</button></div></form></Dialog>}
     {modal === 'settings' && <Settings s={s} close={close} />}

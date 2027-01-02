@@ -1,14 +1,17 @@
 import type { Action } from './engine';
 
-export type Command = 'nextItem' | 'next' | 'prev' | 'togglePlay' | 'panic' | 'logo' | 'enter' | 'back' | 'music' | 'musicDown' | 'musicUp' | 'help' | 'fallback';
+export type Command = 'nextItem' | 'next' | 'prev' | 'togglePlay' | 'panic' | 'logo' | 'enter' | 'back' | 'music' | 'musicDown' | 'musicUp' | 'help' | 'fallback' | 'slides';
 export const DEFAULT_KEYS: Record<Command, string> = {
   nextItem: 'KeyN', next: 'ArrowRight', prev: 'ArrowLeft', togglePlay: 'KeyP', panic: 'KeyB', logo: 'KeyL', enter: 'Enter',
-  back: 'Backspace', music: 'KeyM', musicDown: 'Minus', musicUp: 'Equal', help: 'F1', fallback: 'KeyO'
+  back: 'Backspace', music: 'KeyM', musicDown: 'Minus', musicUp: 'Equal', help: 'F1', fallback: 'KeyO', slides: 'KeyG'
 };
 /** Extra keys people expect from other presentation apps and clickers. A key the operator assigned wins. */
 export const ALSO: Record<string, Command> = { Space: 'next', PageDown: 'next', PageUp: 'prev' };
 export interface KeyIn { code: string; repeat: boolean; ctrl: boolean; meta: boolean; alt: boolean; shift: boolean }
 export type KeyOut = { cmd: Command | 'digit'; digit?: string } | 'swallow' | null;
+
+/** Keys that move around in the large view of all slides while it is open. The rest keep running the show. */
+export const BROWSE = /^(Arrow(Left|Right|Up|Down)|Home|End|Enter|NumpadEnter|Escape|(Digit|Numpad)\d)$/;
 
 const NUMBERS = /^(?:Digit|Numpad)(\d)$/;
 
