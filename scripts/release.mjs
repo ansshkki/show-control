@@ -16,5 +16,8 @@ execSync('npm run typecheck && npm test', { stdio: 'inherit' });
 if (v !== now) execSync(`npm version ${v} --no-git-tag-version`, { stdio: 'inherit' });
 git('add', '-A'); if (git('status', '--porcelain')) git('commit', '-q', '-m', `Version ${v}`);
 // A build that failed never reached anyone, so its number can be used again.
-git('tag', '-f', `v${v}`); git('push', '-q', 'origin', 'main'); git('push', '-q', '-f', 'origin', `refs/tags/v${v}`);
+git('tag', '-f', `v${v}`); git('push', '-q', 'origin', 'main'); 
+// GitHub only starts for a tag that is new there. Without this, trying the same version again would do nothing.
+if (git('ls-remote', '--tags', 'origin', `v${v}`)) git('push', '-q', '--delete', 'origin', `refs/tags/v${v}`);
+git('push', '-q', 'origin', `refs/tags/v${v}`);
 console.log(`\nVersion ${v} is being built for Windows and Mac:\nhttps://github.com/${repo}/actions\n\nWhen it is done it appears here, and the app offers it by itself:\nhttps://github.com/${repo}/releases/latest`);
